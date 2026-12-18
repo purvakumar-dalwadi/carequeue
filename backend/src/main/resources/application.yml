@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: carequeue-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/carequeue}
+    username: ${POSTGRES_USER:carequeue}
+    password: ${POSTGRES_PASSWORD:carequeue}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+server:
+  port: 8080
