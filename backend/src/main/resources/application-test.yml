@@ -1,0 +1,17 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+app:
+  jwt:
+    secret: test-only-secret-key-that-is-at-least-32-bytes-long
+    access-token-minutes: 15
+    refresh-token-days: 7
+    refresh-cookie-name: cq_refresh_token
+    cookie-secure: false
+    cookie-same-site: Lax
+    csrf-cookie-name: XSRF-TOKEN

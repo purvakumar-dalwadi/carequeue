@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/carequeue}
+    username: ${POSTGRES_USER:carequeue}
+    password: ${POSTGRES_PASSWORD:carequeue}

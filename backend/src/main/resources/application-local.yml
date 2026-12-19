@@ -1,3 +1,5 @@
-logging:
-  level:
-    com.carequeue: DEBUG
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/carequeue}
+    username: ${SPRING_DATASOURCE_USERNAME:${POSTGRES_USER:carequeue}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD:carequeue}}
