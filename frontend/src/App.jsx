@@ -1,14 +1,47 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { HomePage } from './pages/HomePage.jsx';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './auth/AuthContext.jsx';
+import TopBar from './components/TopBar.jsx';
+import Footer from './components/Footer.jsx';
+import ProtectedRoute from './routes/ProtectedRoute.jsx';
+import HomePage from './pages/HomePage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
+import SessionsPage from './pages/SessionsPage.jsx';
+import AdminClinicPage from './pages/AdminClinicPage.jsx';
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <AuthProvider>
+        <div className="app-shell">
+          <TopBar />
+          <div className="app-main">
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route
+                path="/sessions"
+                element={
+                  <ProtectedRoute>
+                    <SessionsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/clinic"
+                element={
+                  <ProtectedRoute requiredRole="ADMIN">
+                    <AdminClinicPage />
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </div>
+          <Footer />
+        </div>
+      </AuthProvider>
     </BrowserRouter>
   );
 }
