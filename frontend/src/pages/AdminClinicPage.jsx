@@ -1,8 +1,103 @@
 import React, { useEffect, useState } from 'react';
 import { clinicApi } from '../api/client.js';
 
+const DAYS = [
+  { key: 'mon', label: 'Mon' },
+  { key: 'tue', label: 'Tue' },
+  { key: 'wed', label: 'Wed' },
+  { key: 'thu', label: 'Thu' },
+  { key: 'fri', label: 'Fri' },
+  { key: 'sat', label: 'Sat' },
+  { key: 'sun', label: 'Sun' },
+];
+
+const DEFAULT_DAY_HOURS = {
+  mon: { open: true, start: '09:00', end: '20:00' },
+  tue: { open: true, start: '09:00', end: '20:00' },
+  wed: { open: true, start: '09:00', end: '20:00' },
+  thu: { open: true, start: '09:00', end: '20:00' },
+  fri: { open: true, start: '09:00', end: '20:00' },
+  sat: { open: true, start: '09:00', end: '20:00' },
+  sun: { open: false, start: '09:00', end: '13:00' },
+};
+
+function parseRange(rangeStr) {
+  if (typeof rangeStr !== 'string') return null;
+  const trimmed = rangeStr.trim().toLowerCase();
+  if (!trimmed || trimmed === 'closed' || trimmed === 'off') {
+    return { open: false };
+  }
+  const match = trimmed.match(/^(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})$/);
+  if (!match) return null;
+  return { open: true, start: match[1], end: match[2] };
+}
+
+function parseWorkingHoursState(rawJson) {
+  const next = Object.fromEntries(
+    DAYS.map(({ key }) => [key, { ...DEFAULT_DAY_HOURS[key] }])
+  );
+
+  if (!rawJson) return next;
+
+  let parsed = rawJson;
+  if (typeof rawJson === 'string') {
+    try {
+      parsed = JSON.parse(rawJson);
+    } catch {
+      return next;
+    }
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return next;
+  }
+
+  // Support legacy shorthand like {"mon_sat":"09:00-20:00"}
+  if (typeof parsed.mon_sat === 'string') {
+    const range = parseRange(parsed.mon_sat);
+    if (range) {
+      for (const key of ['mon', 'tue', 'wed', 'thu', 'fri', 'sat']) {
+        next[key] = range.open
+          ? { open: true, start: range.start, end: range.end }
+          : { ...next[key], open: false };
+      }
+    }
+  }
+
+  for (const { key } of DAYS) {
+    const val = parsed[key] ?? parsed[key.toUpperCase()];
+    if (typeof val === 'string') {
+      const range = parseRange(val);
+      if (range) {
+        next[key] = range.open
+          ? { open: true, start: range.start, end: range.end }
+          : { ...next[key], open: false };
+      }
+    } else if (val && typeof val === 'object') {
+      const open = val.open !== undefined ? Boolean(val.open) : !val.closed;
+      next[key] = {
+        open,
+        start: typeof val.start === 'string' ? val.start : next[key].start,
+        end: typeof val.end === 'string' ? val.end : next[key].end,
+      };
+    }
+  }
+
+  return next;
+}
+
+function serializeWorkingHoursState(hoursState) {
+  const payload = {};
+  for (const { key } of DAYS) {
+    const entry = hoursState[key];
+    payload[key] = entry.open ? `${entry.start}-${entry.end}` : 'closed';
+  }
+  return JSON.stringify(payload);
+}
+
 export default function AdminClinicPage() {
   const [form, setForm] = useState(null);
+  const [hours, setHours] = useState(() => parseWorkingHoursState('{"mon_sat":"09:00-20:00"}'));
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
@@ -11,13 +106,15 @@ export default function AdminClinicPage() {
     clinicApi
       .get()
       .then((data) => {
+        const rawHours = data.workingHoursJson || '{"mon_sat":"09:00-20:00"}';
+        setHours(parseWorkingHoursState(rawHours));
         setForm({
           name: data.name || '',
           address: data.address || '',
           contactNumber: data.contactNumber || '',
           email: data.email || '',
           timezone: data.timezone || 'Asia/Kolkata',
-          workingHoursJson: data.workingHoursJson || '{"mon_sat":"09:00-20:00"}',
+          workingHoursJson: rawHours,
           slotHoldDurationMinutes: data.slotHoldDurationMinutes ?? 10,
           earlyCheckInMinutes: data.earlyCheckInMinutes ?? 30,
           lateCheckInGraceMinutes: data.lateCheckInGraceMinutes ?? 15,
@@ -35,22 +132,45 @@ export default function AdminClinicPage() {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
+  const updateDay = (key, patch) => {
+    setHours((prev) => ({
+      ...prev,
+      [key]: { ...prev[key], ...patch },
+    }));
+  };
+
+  const copyMonToWeekdays = () => {
+    const mon = hours.mon;
+    setHours((prev) => ({
+      ...prev,
+      tue: { ...mon },
+      wed: { ...mon },
+      thu: { ...mon },
+      fri: { ...mon },
+    }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setMessage('');
 
-    try {
-      JSON.parse(form.workingHoursJson);
-    } catch {
-      setError('Working hours must be valid JSON.');
-      return;
+    for (const { key, label } of DAYS) {
+      const entry = hours[key];
+      if (!entry.open) continue;
+      if (!entry.start || !entry.end || entry.start >= entry.end) {
+        setError(`${label}: end time must be after start time.`);
+        return;
+      }
     }
+
+    const serializedHours = serializeWorkingHoursState(hours);
 
     setSaving(true);
     try {
       await clinicApi.update({
         ...form,
+        workingHoursJson: serializedHours,
         slotHoldDurationMinutes: Number(form.slotHoldDurationMinutes),
         earlyCheckInMinutes: Number(form.earlyCheckInMinutes),
         lateCheckInGraceMinutes: Number(form.lateCheckInGraceMinutes),
@@ -58,6 +178,7 @@ export default function AdminClinicPage() {
         cancellationCutoffHours: Number(form.cancellationCutoffHours),
         walkInAgingThresholdMinutes: Number(form.walkInAgingThresholdMinutes),
       });
+      setForm((prev) => ({ ...prev, workingHoursJson: serializedHours }));
       setMessage('Clinic configuration saved successfully.');
     } catch (err) {
       setError(err.message || 'Failed to save clinic configuration.');
@@ -129,14 +250,50 @@ export default function AdminClinicPage() {
             />
           </label>
 
-          <label>
-            Working hours JSON
-            <input
-              value={form.workingHoursJson}
-              onChange={(e) => updateField('workingHoursJson', e.target.value)}
-              required
-            />
-          </label>
+          <fieldset className="card">
+            <div className="flex-between">
+              <legend>Working hours</legend>
+              <button
+                type="button"
+                className="btn"
+                onClick={copyMonToWeekdays}
+                disabled={saving}
+              >
+                Copy Mon to Tue–Fri
+              </button>
+            </div>
+
+            {DAYS.map(({ key, label }) => {
+              const entry = hours[key];
+              return (
+                <div key={key} className="grid-3" style={{ alignItems: 'center' }}>
+                  <label className="checkbox">
+                    <input
+                      type="checkbox"
+                      checked={entry.open}
+                      onChange={(e) => updateDay(key, { open: e.target.checked })}
+                      disabled={saving}
+                    />
+                    {label} {entry.open ? 'open' : 'closed'}
+                  </label>
+                  <input
+                    type="time"
+                    value={entry.start}
+                    disabled={!entry.open || saving}
+                    onChange={(e) => updateDay(key, { start: e.target.value })}
+                    aria-label={`${label} opening time`}
+                  />
+                  <input
+                    type="time"
+                    value={entry.end}
+                    disabled={!entry.open || saving}
+                    onChange={(e) => updateDay(key, { end: e.target.value })}
+                    aria-label={`${label} closing time`}
+                  />
+                </div>
+              );
+            })}
+          </fieldset>
 
           <div className="grid-3">
             <label>
