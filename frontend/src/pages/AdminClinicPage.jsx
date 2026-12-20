@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { clinicApi } from '../api/client.js';
+import { useClinic } from '../context/ClinicContext.jsx';
 
 const DAYS = [
   { key: 'mon', label: 'Mon' },
@@ -52,7 +52,6 @@ function parseWorkingHoursState(rawJson) {
     return next;
   }
 
-  // Support legacy shorthand like {"mon_sat":"09:00-20:00"}
   if (typeof parsed.mon_sat === 'string') {
     const range = parseRange(parsed.mon_sat);
     if (range) {
@@ -96,6 +95,7 @@ function serializeWorkingHoursState(hoursState) {
 }
 
 export default function AdminClinicPage() {
+  const { clinic, loading, error: loadError, updateClinic } = useClinic();
   const [form, setForm] = useState(null);
   const [hours, setHours] = useState(() => parseWorkingHoursState('{"mon_sat":"09:00-20:00"}'));
   const [error, setError] = useState('');
@@ -103,30 +103,26 @@ export default function AdminClinicPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    clinicApi
-      .get()
-      .then((data) => {
-        const rawHours = data.workingHoursJson || '{"mon_sat":"09:00-20:00"}';
-        setHours(parseWorkingHoursState(rawHours));
-        setForm({
-          name: data.name || '',
-          address: data.address || '',
-          contactNumber: data.contactNumber || '',
-          email: data.email || '',
-          timezone: data.timezone || 'Asia/Kolkata',
-          workingHoursJson: rawHours,
-          slotHoldDurationMinutes: data.slotHoldDurationMinutes ?? 10,
-          earlyCheckInMinutes: data.earlyCheckInMinutes ?? 30,
-          lateCheckInGraceMinutes: data.lateCheckInGraceMinutes ?? 15,
-          defaultMaxWalkInsPerDay: data.defaultMaxWalkInsPerDay ?? 20,
-          onlinePaymentEnabled: Boolean(data.onlinePaymentEnabled),
-          payAtClinicEnabled: Boolean(data.payAtClinicEnabled),
-          cancellationCutoffHours: data.cancellationCutoffHours ?? 2,
-          walkInAgingThresholdMinutes: data.walkInAgingThresholdMinutes ?? 30,
-        });
-      })
-      .catch((err) => setError(err.message || 'Unable to load clinic configuration.'));
-  }, []);
+    if (!clinic) return;
+    const rawHours = clinic.workingHoursJson || '{"mon_sat":"09:00-20:00"}';
+    setHours(parseWorkingHoursState(rawHours));
+    setForm({
+      name: clinic.name || '',
+      address: clinic.address || '',
+      contactNumber: clinic.contactNumber || '',
+      email: clinic.email || '',
+      timezone: clinic.timezone || 'Asia/Kolkata',
+      workingHoursJson: rawHours,
+      slotHoldDurationMinutes: clinic.slotHoldDurationMinutes ?? 10,
+      earlyCheckInMinutes: clinic.earlyCheckInMinutes ?? 30,
+      lateCheckInGraceMinutes: clinic.lateCheckInGraceMinutes ?? 15,
+      defaultMaxWalkInsPerDay: clinic.defaultMaxWalkInsPerDay ?? 20,
+      onlinePaymentEnabled: Boolean(clinic.onlinePaymentEnabled),
+      payAtClinicEnabled: Boolean(clinic.payAtClinicEnabled),
+      cancellationCutoffHours: clinic.cancellationCutoffHours ?? 2,
+      walkInAgingThresholdMinutes: clinic.walkInAgingThresholdMinutes ?? 30,
+    });
+  }, [clinic]);
 
   const updateField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -152,6 +148,7 @@ export default function AdminClinicPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     setError('');
     setMessage('');
 
@@ -165,23 +162,24 @@ export default function AdminClinicPage() {
     }
 
     const serializedHours = serializeWorkingHoursState(hours);
+    const payload = {
+      ...form,
+      workingHoursJson: serializedHours,
+      slotHoldDurationMinutes: Number(form.slotHoldDurationMinutes),
+      earlyCheckInMinutes: Number(form.earlyCheckInMinutes),
+      lateCheckInGraceMinutes: Number(form.lateCheckInGraceMinutes),
+      defaultMaxWalkInsPerDay: Number(form.defaultMaxWalkInsPerDay),
+      cancellationCutoffHours: Number(form.cancellationCutoffHours),
+      walkInAgingThresholdMinutes: Number(form.walkInAgingThresholdMinutes),
+    };
 
     setSaving(true);
     try {
-      await clinicApi.update({
-        ...form,
-        workingHoursJson: serializedHours,
-        slotHoldDurationMinutes: Number(form.slotHoldDurationMinutes),
-        earlyCheckInMinutes: Number(form.earlyCheckInMinutes),
-        lateCheckInGraceMinutes: Number(form.lateCheckInGraceMinutes),
-        defaultMaxWalkInsPerDay: Number(form.defaultMaxWalkInsPerDay),
-        cancellationCutoffHours: Number(form.cancellationCutoffHours),
-        walkInAgingThresholdMinutes: Number(form.walkInAgingThresholdMinutes),
-      });
+      await updateClinic(payload);
       setForm((prev) => ({ ...prev, workingHoursJson: serializedHours }));
       setMessage('Clinic configuration saved successfully.');
     } catch (err) {
-      setError(err.message || 'Failed to save clinic configuration.');
+      setError(err?.message || 'Failed to save clinic configuration.');
     } finally {
       setSaving(false);
     }
@@ -190,7 +188,9 @@ export default function AdminClinicPage() {
   if (!form) {
     return (
       <main className="container">
-        <p className="muted">{error || 'Loading clinic configuration...'}</p>
+        <p className="muted">
+          {loadError || (loading ? 'Loading clinic configuration...' : 'Clinic configuration unavailable.')}
+        </p>
       </main>
     );
   }
@@ -204,8 +204,16 @@ export default function AdminClinicPage() {
           all clinic business dates.
         </p>
 
-        {error && <div className="alert alert-error">{error}</div>}
-        {message && <div className="alert alert-success">{message}</div>}
+        {(error || loadError) && (
+          <div className="alert alert-error" role="alert" aria-live="polite">
+            {error || loadError}
+          </div>
+        )}
+        {message && (
+          <div className="alert alert-success" role="status" aria-live="polite">
+            {message}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="form">
           <div className="grid-2">

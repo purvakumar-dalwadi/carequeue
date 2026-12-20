@@ -20,7 +20,7 @@ export default function SessionsPage() {
       const data = await authApi.listSessions();
       setSessions(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message || 'Unable to load active sessions.');
+      setError(err?.message || 'Unable to load active sessions.');
     } finally {
       setLoading(false);
     }
@@ -31,7 +31,7 @@ export default function SessionsPage() {
   }, []);
 
   const handleRevoke = async (session) => {
-    if (session.current) return;
+    if (session.current || revokingId || signingOutAll) return;
     if (!window.confirm('Revoke this device session?')) return;
 
     setError('');
@@ -39,24 +39,26 @@ export default function SessionsPage() {
     setRevokingId(session.id);
     try {
       await authApi.revokeSession(session.id);
-      setMessage('Session revoked.');
       await load();
+      setMessage('Session revoked.');
     } catch (err) {
-      setError(err.message || 'Unable to revoke session.');
+      setError(err?.message || 'Unable to revoke session.');
     } finally {
       setRevokingId(null);
     }
   };
 
   const handleLogoutAll = async () => {
+    if (signingOutAll || revokingId) return;
     if (!window.confirm('Sign out of all active devices, including this one?')) return;
     setError('');
+    setMessage('');
     setSigningOutAll(true);
     try {
       await logoutAll();
-      navigate('/login');
+      navigate('/login', { replace: true });
     } catch (err) {
-      setError(err.message || 'Unable to sign out of all devices.');
+      setError(err?.message || 'Unable to sign out of all devices.');
       setSigningOutAll(false);
     }
   };
@@ -81,8 +83,16 @@ export default function SessionsPage() {
           </button>
         </div>
 
-        {error && <div className="alert alert-error">{error}</div>}
-        {message && <div className="alert alert-success">{message}</div>}
+        {error && (
+          <div className="alert alert-error" role="alert" aria-live="polite">
+            {error}
+          </div>
+        )}
+        {message && (
+          <div className="alert alert-success" role="status" aria-live="polite">
+            {message}
+          </div>
+        )}
         {loading && <p className="muted">Loading sessions...</p>}
 
         {!loading && sessions.length === 0 && (
