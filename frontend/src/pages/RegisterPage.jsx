@@ -16,19 +16,30 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
     setFieldErrors({});
     setSubmitting(true);
+
+    const normalizedPhone = phone.trim();
+
     try {
-      await register({ fullName, email, phone: phone || null, password });
+      await register({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        phone: normalizedPhone || null,
+        password,
+      });
       navigate('/', { replace: true });
     } catch (err) {
-      if (err.status === 409) {
+      if (err?.status === 409) {
         setError('An account with this email already exists.');
+      } else if (err?.status === 429) {
+        setError('Too many registration attempts. Please wait a moment and try again.');
       } else {
-        setError(err.message || 'Registration failed.');
+        setError(err?.message || 'Registration failed.');
       }
-      setFieldErrors(err.fieldErrors || {});
+      setFieldErrors(err?.fieldErrors || {});
     } finally {
       setSubmitting(false);
     }
@@ -40,7 +51,11 @@ export default function RegisterPage() {
         <h1>Create Patient Account</h1>
         <p className="muted">Self-registration creates a patient account only.</p>
 
-        {error && <div className="alert alert-error">{error}</div>}
+        {error && (
+          <div className="alert alert-error" role="alert" aria-live="polite">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="form">
           <label>
@@ -50,6 +65,7 @@ export default function RegisterPage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
+              autoComplete="name"
             />
             {fieldErrors.fullName && <span className="field-error">{fieldErrors.fullName}</span>}
           </label>
@@ -60,6 +76,7 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              autoComplete="email"
             />
             {fieldErrors.email && <span className="field-error">{fieldErrors.email}</span>}
           </label>
@@ -69,6 +86,7 @@ export default function RegisterPage() {
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
+              autoComplete="tel"
             />
             {fieldErrors.phone && <span className="field-error">{fieldErrors.phone}</span>}
           </label>
@@ -80,6 +98,7 @@ export default function RegisterPage() {
               onChange={(e) => setPassword(e.target.value)}
               minLength={8}
               required
+              autoComplete="new-password"
             />
             {fieldErrors.password && <span className="field-error">{fieldErrors.password}</span>}
           </label>

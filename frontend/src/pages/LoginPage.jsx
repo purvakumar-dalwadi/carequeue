@@ -15,18 +15,21 @@ export default function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
     setSubmitting(true);
     try {
-      await login({ email, password });
+      await login({ email: email.trim(), password });
       navigate(from, { replace: true });
     } catch (err) {
-      if (err.status === 401) {
+      if (err?.status === 401) {
         setError('Invalid email or password.');
-      } else if (err.status === 403) {
+      } else if (err?.status === 403) {
         setError('Your account is suspended or inactive. Contact the clinic desk.');
+      } else if (err?.status === 429) {
+        setError('Too many sign-in attempts. Please wait a moment and try again.');
       } else {
-        setError(err.message || 'Sign in failed.');
+        setError(err?.message || 'Sign in failed.');
       }
     } finally {
       setSubmitting(false);
@@ -39,7 +42,11 @@ export default function LoginPage() {
         <h1>Sign In to CareQueue</h1>
         <p className="muted">Access your patient or staff account.</p>
 
-        {error && <div className="alert alert-error">{error}</div>}
+        {error && (
+          <div className="alert alert-error" role="alert" aria-live="polite">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="form">
           <label>
