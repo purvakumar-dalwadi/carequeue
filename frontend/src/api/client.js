@@ -12,8 +12,16 @@ export function getAccessToken() {
 }
 
 function getCookie(name) {
-  const match = document.cookie.match(new RegExp('(^|;\s*)' + name + '=([^;]*)'));
-  return match ? decodeURIComponent(match[2]) : null;
+  const parts = document.cookie ? document.cookie.split('; ') : [];
+  for (const part of parts) {
+    const eqIndex = part.indexOf('=');
+    if (eqIndex === -1) continue;
+    const key = part.slice(0, eqIndex);
+    if (key === name) {
+      return decodeURIComponent(part.slice(eqIndex + 1));
+    }
+  }
+  return null;
 }
 
 async function parseError(response) {
@@ -58,23 +66,27 @@ export async function refreshAccessToken() {
 }
 
 export async function apiRequest(path, options = {}, retryOn401 = true) {
+  const method = (options.method || 'GET').toUpperCase();
   const headers = {
     ...(options.body ? { 'Content-Type': 'application/json' } : {}),
     ...(options.headers || {}),
   };
 
-  if (accessToken) {
+  if (accessToken && !headers.Authorization) {
     headers.Authorization = `Bearer ${accessToken}`;
   }
 
-  const xsrf = getCookie('XSRF-TOKEN');
-  if (xsrf && !headers['X-XSRF-TOKEN']) {
-    headers['X-XSRF-TOKEN'] = xsrf;
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+    const xsrf = getCookie('XSRF-TOKEN');
+    if (xsrf && !headers['X-XSRF-TOKEN']) {
+      headers['X-XSRF-TOKEN'] = xsrf;
+    }
   }
 
   const response = await fetch(`${API_BASE}${path}`, {
     credentials: 'include',
     ...options,
+    method,
     headers,
   });
 
@@ -112,6 +124,7 @@ export const authApi = {
   me: () => apiRequest('/auth/me'),
   listSessions: () => apiRequest('/auth/sessions'),
   revokeSession: (id) => apiRequest(`/auth/sessions/${id}`, { method: 'DELETE' }),
+  revokeOtherSessions: () => apiRequest('/auth/sessions/revoke-others', { method: 'POST' }),
 };
 
 export const clinicApi = {
