@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { clinicApi } from '../api/client.js';
+import { useClinic } from '../context/ClinicContext.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 
 const DAYS = [
@@ -98,23 +98,7 @@ function getClinicNow(timezone) {
 
 export default function HomePage() {
   const { user, hasRole } = useAuth();
-  const [clinic, setClinic] = useState(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let active = true;
-    clinicApi
-      .get()
-      .then((data) => {
-        if (active) setClinic(data);
-      })
-      .catch((err) => {
-        if (active) setError(err.message || 'Unable to load clinic configuration.');
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { clinic, error } = useClinic();
 
   const dayMap = normalizeDayHours(clinic?.workingHoursJson);
   const { dayKey: todayKey, minutesNow } = getClinicNow(clinic?.timezone);
