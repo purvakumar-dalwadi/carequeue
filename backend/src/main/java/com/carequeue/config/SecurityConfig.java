@@ -50,14 +50,14 @@ public class SecurityConfig {
                         .csrfTokenRequestHandler(requestHandler)
                         .ignoringRequestMatchers(
                                 "/api/v1/auth/register",
-                                            "/api/v1/auth/login",
-                                            "/api/v1/auth/refresh",
-                                            "/api/v1/auth/logout",
-                                            "/api/v1/auth/logout-all",
-                                            "/api/v1/auth/sessions/**",
-                                            "/api/v1/clinic"
-        )
-)
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/refresh",
+                                "/api/v1/auth/logout",
+                                "/api/v1/auth/logout-all",
+                                "/api/v1/auth/sessions/**",
+                                "/api/v1/clinic"
+                        )
+                )
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, e) -> {
                             res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -77,19 +77,32 @@ public class SecurityConfig {
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health", "/actuator/info", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
+                        .requestMatchers(
+                                "/actuator/health",
+                                "/actuator/info",
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/refresh",
+                                "/api/v1/auth/logout"
+                        ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/clinic").permitAll()
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
-                http.addFilterAfter((request, response, chain) -> {
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter((request, response, chain) -> {
                     CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
                     if (csrfToken != null) {
-                            csrfToken.getToken(); // forces deferred token to be generated & Set-Cookie written
+                        csrfToken.getToken(); // forces deferred token to be generated & Set-Cookie written
                     }
                     chain.doFilter(request, response);
                 }, CsrfFilter.class);
+
         return http.build();
     }
 }

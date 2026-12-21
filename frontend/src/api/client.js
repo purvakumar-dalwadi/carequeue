@@ -1,5 +1,5 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
-
+const rawBase = (import.meta.env.VITE_API_BASE_URL || '/api/v1').trim().replace(/\/+$/, '');
+const API_BASE = rawBase === '' ? '/api/v1' : rawBase;
 let accessToken = null;
 let refreshPromise = null;
 
