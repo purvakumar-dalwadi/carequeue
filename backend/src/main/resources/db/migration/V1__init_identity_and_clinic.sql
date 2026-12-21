@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY,
     full_name VARCHAR(150) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
-    phone VARCHAR(25),
+    phone VARCHAR(25)
+        CHECK (phone IS NULL OR phone ~ '^\+?[1-9][0-9]{6,14}$'),
     password_hash VARCHAR(255) NOT NULL,
     account_status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
         CHECK (account_status IN ('ACTIVE', 'SUSPENDED', 'INACTIVE')),
@@ -58,7 +59,8 @@ CREATE TABLE IF NOT EXISTS clinic (
     id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
     name VARCHAR(150) NOT NULL,
     address TEXT,
-    contact_number VARCHAR(30),
+    contact_number VARCHAR(30)
+        CHECK (contact_number IS NULL OR contact_number ~ '^\+?[1-9][0-9]{6,14}$'),
     email VARCHAR(255),
     timezone VARCHAR(64) NOT NULL DEFAULT 'Asia/Kolkata',
     working_hours_json JSONB NOT NULL DEFAULT '{"mon_sat":"09:00-20:00"}'::jsonb,

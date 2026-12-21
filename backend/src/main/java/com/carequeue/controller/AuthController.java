@@ -107,6 +107,15 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/sessions/revoke-others")
+    public ResponseEntity<Void> revokeOtherSessions(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @CookieValue(name = "${app.jwt.refresh-cookie-name:cq_refresh_token}", required = false) String refreshCookie
+    ) {
+        authService.revokeOtherSessions(principal.userId(), refreshCookie);
+        return ResponseEntity.noContent().build();
+    }
+
     private String clientIp(HttpServletRequest request) {
         String forwarded = request.getHeader("X-Forwarded-For");
         if (forwarded != null && !forwarded.isBlank()) {

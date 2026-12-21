@@ -60,7 +60,8 @@ public class AuthService {
         User user = new User();
         user.setFullName(req.fullName().trim());
         user.setEmail(normalizedEmail);
-        user.setPhone(req.phone() == null || req.phone().isBlank() ? null : req.phone().trim());
+        String normalizedPhone = req.phone() == null ? null : req.phone().replaceAll("[\\s\\-()]", "").trim();
+        user.setPhone(normalizedPhone == null || normalizedPhone.isBlank() ? null : normalizedPhone);
         user.setPasswordHash(passwordEncoder.encode(req.password()));
         user.setAccountStatus(AccountStatus.ACTIVE);
         user.setRoles(Set.of(patientRole));
@@ -182,6 +183,26 @@ public class AuthService {
         if (token.getRevokedAt() == null) {
             token.setRevokedAt(Instant.now());
             refreshTokenRepository.save(token);
+        }
+    }
+
+    @Transactional
+    public void revokeOtherSessions(UUID userId, String currentRawRefreshToken) {
+        Instant now = Instant.now();
+        if (currentRawRefreshToken == null || currentRawRefreshToken.isBlank()) {
+            refreshTokenRepository.revokeAllForUser(userId, now);
+            return;
+        }
+        UUID currentFamilyId = refreshTokenRepository
+                .findByTokenHash(tokenHashService.sha256Hex(currentRawRefreshToken))
+                .filter(rt -> rt.getUser().getId().equals(userId))
+                .map(RefreshToken::getTokenFamilyId)
+                .orElse(null);
+
+        if (currentFamilyId == null) {
+            refreshTokenRepository.revokeAllForUser(userId, now);
+        } else {
+            refreshTokenRepository.revokeOtherFamiliesForUser(userId, currentFamilyId, now);
         }
     }
 
