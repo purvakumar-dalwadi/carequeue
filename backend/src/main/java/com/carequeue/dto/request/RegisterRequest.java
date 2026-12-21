@@ -2,6 +2,7 @@ package com.carequeue.dto.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
@@ -14,6 +15,10 @@ public record RegisterRequest(
         @Size(max = 255, message = "Email must be at most 255 characters")
         String email,
 
+        @Pattern(
+                regexp = "^\\+?[1-9][0-9]{6,14}$",
+                message = "Phone must be a valid international or local number (7-15 digits)"
+        )
         @Size(max = 25, message = "Phone must be at most 25 characters")
         String phone,
 

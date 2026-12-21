@@ -19,7 +19,8 @@ public class ClinicMapper {
     public void applyUpdate(ClinicUpdateRequest req, Clinic clinic) {
         clinic.setName(req.name().trim());
         clinic.setAddress(req.address() == null ? null : req.address().trim());
-        clinic.setContactNumber(req.contactNumber() == null ? null : req.contactNumber().trim());
+        String normalizedContact = req.contactNumber() == null ? null : req.contactNumber().replaceAll("[\\s\\-()]", "").trim();
+        clinic.setContactNumber(normalizedContact == null || normalizedContact.isBlank() ? null : normalizedContact);
         clinic.setEmail(req.email() == null ? null : req.email().trim().toLowerCase());
         clinic.setTimezone(req.timezone().trim());
         clinic.setWorkingHoursJson(req.workingHoursJson().trim());

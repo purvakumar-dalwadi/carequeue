@@ -161,9 +161,16 @@ export default function AdminClinicPage() {
       }
     }
 
+    const normalizedContact = (form.contactNumber || '').replace(/[\s\-()]/g, '').trim();
+    if (normalizedContact && !/^\+?[1-9][0-9]{6,14}$/.test(normalizedContact)) {
+      setError('Contact number must be a valid international or local number (7–15 digits).');
+      return;
+    }
+
     const serializedHours = serializeWorkingHoursState(hours);
     const payload = {
       ...form,
+      contactNumber: normalizedContact || null,
       workingHoursJson: serializedHours,
       slotHoldDurationMinutes: Number(form.slotHoldDurationMinutes),
       earlyCheckInMinutes: Number(form.earlyCheckInMinutes),

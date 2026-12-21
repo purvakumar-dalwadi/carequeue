@@ -73,14 +73,35 @@ export default function SessionsPage() {
               Devices currently signed in to your CareQueue account using rotating refresh tokens.
             </p>
           </div>
-          <button
-            type="button"
-            className="btn btn-danger"
-            onClick={handleLogoutAll}
-            disabled={signingOutAll || loading}
-          >
-            {signingOutAll ? 'Signing out...' : 'Sign out all devices'}
-          </button>
+          <div className="actions">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={async () => {
+                if (signingOutAll || revokingId) return;
+                setError('');
+                setMessage('');
+                try {
+                  await authApi.revokeOtherSessions();
+                  await load();
+                  setMessage('Other device sessions revoked.');
+                } catch (err) {
+                  setError(err?.message || 'Unable to revoke other sessions.');
+                }
+              }}
+              disabled={signingOutAll || loading || sessions.length <= 1}
+            >
+              Revoke other devices
+            </button>
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={handleLogoutAll}
+              disabled={signingOutAll || loading}
+            >
+              {signingOutAll ? 'Signing out...' : 'Sign out all devices'}
+            </button>
+          </div>
         </div>
 
         {error && (

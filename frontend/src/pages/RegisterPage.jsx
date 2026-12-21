@@ -21,7 +21,12 @@ export default function RegisterPage() {
     setFieldErrors({});
     setSubmitting(true);
 
-    const normalizedPhone = phone.trim();
+    const normalizedPhone = phone.replace(/[\s\-()]/g, '').trim();
+    if (normalizedPhone && !/^\+?[1-9][0-9]{6,14}$/.test(normalizedPhone)) {
+      setFieldErrors({ phone: 'Enter a valid phone number (7–15 digits, optional +).' });
+      setSubmitting(false);
+      return;
+    }
 
     try {
       await register({
