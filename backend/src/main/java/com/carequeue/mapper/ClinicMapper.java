@@ -1,5 +1,6 @@
 package com.carequeue.mapper;
 
+import com.carequeue.dto.request.ClinicPatchRequest;
 import com.carequeue.dto.request.ClinicUpdateRequest;
 import com.carequeue.dto.response.ClinicResponse;
 import com.carequeue.entity.Clinic;
@@ -32,5 +33,51 @@ public class ClinicMapper {
         clinic.setPayAtClinicEnabled(req.payAtClinicEnabled());
         clinic.setCancellationCutoffHours(req.cancellationCutoffHours());
         clinic.setWalkInAgingThresholdMinutes(req.walkInAgingThresholdMinutes());
+    }
+
+    public void applyPatch(ClinicPatchRequest req, Clinic clinic) {
+        if (req.name() != null) {
+            clinic.setName(req.name().trim());
+        }
+        if (req.address() != null) {
+            clinic.setAddress(req.address().trim());
+        }
+        if (req.contactNumber() != null) {
+            String normalizedContact = req.contactNumber().replaceAll("[\\s\\-()]", "").trim();
+            clinic.setContactNumber(normalizedContact.isBlank() ? null : normalizedContact);
+        }
+        if (req.email() != null) {
+            clinic.setEmail(req.email().trim().toLowerCase());
+        }
+        if (req.timezone() != null) {
+            clinic.setTimezone(req.timezone().trim());
+        }
+        if (req.workingHoursJson() != null) {
+            clinic.setWorkingHoursJson(req.workingHoursJson().trim());
+        }
+        if (req.slotHoldDurationMinutes() != null) {
+            clinic.setSlotHoldDurationMinutes(req.slotHoldDurationMinutes());
+        }
+        if (req.earlyCheckInMinutes() != null) {
+            clinic.setEarlyCheckInMinutes(req.earlyCheckInMinutes());
+        }
+        if (req.lateCheckInGraceMinutes() != null) {
+            clinic.setLateCheckInGraceMinutes(req.lateCheckInGraceMinutes());
+        }
+        if (req.defaultMaxWalkInsPerDay() != null) {
+            clinic.setDefaultMaxWalkInsPerDay(req.defaultMaxWalkInsPerDay());
+        }
+        if (req.onlinePaymentEnabled() != null) {
+            clinic.setOnlinePaymentEnabled(req.onlinePaymentEnabled());
+        }
+        if (req.payAtClinicEnabled() != null) {
+            clinic.setPayAtClinicEnabled(req.payAtClinicEnabled());
+        }
+        if (req.cancellationCutoffHours() != null) {
+            clinic.setCancellationCutoffHours(req.cancellationCutoffHours());
+        }
+        if (req.walkInAgingThresholdMinutes() != null) {
+            clinic.setWalkInAgingThresholdMinutes(req.walkInAgingThresholdMinutes());
+        }
     }
 }

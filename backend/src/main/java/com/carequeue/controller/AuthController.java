@@ -8,6 +8,9 @@ import com.carequeue.dto.response.SessionResponse;
 import com.carequeue.dto.response.UserResponse;
 import com.carequeue.security.UserPrincipal;
 import com.carequeue.service.AuthService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -29,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
+@Tag(name = "Authentication & Sessions", description = "Registration, login, refresh token rotation, logout, and session management")
 public class AuthController {
 
     private final AuthService authService;
@@ -78,6 +82,8 @@ public class AuthController {
     }
 
     @PostMapping("/logout-all")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Revoke all active refresh tokens for the authenticated user")
     public ResponseEntity<Void> logoutAll(@AuthenticationPrincipal UserPrincipal principal) {
         authService.logoutAll(principal.userId());
         return ResponseEntity.noContent()
@@ -86,11 +92,15 @@ public class AuthController {
     }
 
     @GetMapping("/me")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Get current authenticated user profile and roles")
     public ResponseEntity<UserResponse> me(@AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(authService.me(principal.userId()));
     }
 
     @GetMapping("/sessions")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "List active sessions for the authenticated user")
     public ResponseEntity<List<SessionResponse>> sessions(
             @AuthenticationPrincipal UserPrincipal principal,
             @CookieValue(name = "${app.jwt.refresh-cookie-name:cq_refresh_token}", required = false) String refreshCookie
@@ -99,6 +109,8 @@ public class AuthController {
     }
 
     @DeleteMapping("/sessions/{id}")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Revoke a specific session owned by the authenticated user")
     public ResponseEntity<Void> revokeSession(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable UUID id

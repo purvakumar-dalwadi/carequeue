@@ -1,7 +1,11 @@
 package com.carequeue.config;
 
+import com.carequeue.common.ClockProvider;
+import com.carequeue.dto.response.ErrorResponse;
 import com.carequeue.security.JwtAuthenticationFilter;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -28,6 +32,8 @@ import org.springframework.web.cors.CorsConfigurationSource;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ObjectMapper objectMapper;
+    private final ClockProvider clockProvider;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -48,32 +54,31 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepo)
                         .csrfTokenRequestHandler(requestHandler)
+                        .ignoringRequestMatchers(request -> {
+                            String authHeader = request.getHeader("Authorization");
+                            return authHeader != null && authHeader.startsWith("Bearer ");
+                        })
                         .ignoringRequestMatchers(
                                 "/api/v1/auth/register",
-                                            "/api/v1/auth/login",
-                                            "/api/v1/auth/refresh",
-                                            "/api/v1/auth/logout",
-                                            "/api/v1/auth/logout-all",
-                                            "/api/v1/auth/sessions/**",
-                                            "/api/v1/clinic"
-        )
-)
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/refresh",
+                                "/api/v1/auth/logout"
+                        )
+                )
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, e) -> {
                             res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                             res.setContentType("application/json");
-                            res.getWriter().write(
-                                    "{\"status\":401,\"error\":\"Unauthorized\",\"message\":\"Authentication required\",\"path\":\""
-                                            + req.getRequestURI() + "\",\"fieldErrors\":{}}"
-                            );
+                            res.getWriter().write(objectMapper.writeValueAsString(
+                                    ErrorResponse.of("UNAUTHENTICATED", "Authentication required", Map.of(), clockProvider.instant())
+                            ));
                         })
                         .accessDeniedHandler((req, res, e) -> {
                             res.setStatus(HttpServletResponse.SC_FORBIDDEN);
                             res.setContentType("application/json");
-                            res.getWriter().write(
-                                    "{\"status\":403,\"error\":\"Forbidden\",\"message\":\"Access denied\",\"path\":\""
-                                            + req.getRequestURI() + "\",\"fieldErrors\":{}}"
-                            );
+                            res.getWriter().write(objectMapper.writeValueAsString(
+                                    ErrorResponse.of("FORBIDDEN", "Access denied", Map.of(), clockProvider.instant())
+                            ));
                         })
                 )
                 .authorizeHttpRequests(auth -> auth

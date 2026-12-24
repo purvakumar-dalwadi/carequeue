@@ -40,7 +40,7 @@ public class BootstrapAdminConfig {
                 if (!user.getRoles().contains(adminRole)) {
                     user.getRoles().add(adminRole);
                     userRepository.save(user);
-                    log.info("Promoted existing user {} to ADMIN from .env", email);
+                    log.info("Promoted existing bootstrap user to ADMIN from environment");
                 }
             }, () -> {
                 User admin = new User();
@@ -49,7 +49,7 @@ public class BootstrapAdminConfig {
                 admin.setPasswordHash(passwordEncoder.encode(rawPassword));
                 admin.getRoles().add(adminRole);
                 userRepository.save(admin);
-                log.info("Created bootstrap ADMIN user {} from .env", email);
+                log.info("Created bootstrap ADMIN user from environment");
             });
         };
     }
