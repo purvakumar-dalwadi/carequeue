@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.carequeue.common.ClockProvider;
 import com.carequeue.dto.response.ClinicResponse;
 import com.carequeue.exception.GlobalExceptionHandler;
 import com.carequeue.security.JwtAuthenticationFilter;
@@ -25,7 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
         excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = JwtAuthenticationFilter.class)
 )
 @AutoConfigureMockMvc(addFilters = false)
-@Import(GlobalExceptionHandler.class)
+@Import({GlobalExceptionHandler.class, ClockProvider.class})
 class ClinicControllerTest {
 
     @Autowired private MockMvc mockMvc;

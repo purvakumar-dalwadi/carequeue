@@ -1,5 +1,6 @@
 package com.carequeue.security;
 
+import com.carequeue.common.ClockProvider;
 import com.carequeue.config.JwtProperties;
 import com.carequeue.entity.Role;
 import com.carequeue.entity.User;
@@ -20,8 +21,9 @@ import org.springframework.stereotype.Service;
 public class JwtService {
     private final SecretKey signingKey;
     private final long accessTokenMinutes;
+    private final ClockProvider clockProvider;
 
-    public JwtService(JwtProperties props) {
+    public JwtService(JwtProperties props, ClockProvider clockProvider) {
         byte[] raw = props.secret().getBytes(StandardCharsets.UTF_8);
         if (raw.length < 32) {
             byte[] padded = new byte[32];
@@ -30,10 +32,11 @@ public class JwtService {
         }
         this.signingKey = Keys.hmacShaKeyFor(raw);
         this.accessTokenMinutes = props.accessTokenMinutes();
+        this.clockProvider = clockProvider;
     }
 
     public String generateAccessToken(User user) {
-        Instant now = Instant.now();
+        Instant now = clockProvider.instant();
         List<String> roles = user.getRoles().stream()
                 .map(Role::getName)
                 .map(Enum::name)

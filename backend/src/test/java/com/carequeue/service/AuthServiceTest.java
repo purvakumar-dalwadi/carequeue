@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.carequeue.common.ClockProvider;
 import com.carequeue.common.TokenHashService;
 import com.carequeue.config.JwtProperties;
 import com.carequeue.dto.request.LoginRequest;
@@ -66,7 +67,8 @@ class AuthServiceTest {
                 "Lax",
                 "XSRF-TOKEN"
         );
-        jwtService = new JwtService(jwtProperties);
+        ClockProvider clockProvider = new ClockProvider();
+        jwtService = new JwtService(jwtProperties, clockProvider);
         tokenHashService = new TokenHashService();
         authService = new AuthService(
                 userRepository,
@@ -76,7 +78,8 @@ class AuthServiceTest {
                 jwtService,
                 tokenHashService,
                 jwtProperties,
-                userMapper
+                userMapper,
+                clockProvider
         );
     }
 
@@ -145,7 +148,7 @@ class AuthServiceTest {
         alreadyRevoked.setExpiresAt(Instant.now().plus(6, ChronoUnit.DAYS));
 
         String rawToken = "replayed-token";
-        when(refreshTokenRepository.findByTokenHash(tokenHashService.sha256Hex(rawToken)))
+        when(refreshTokenRepository.findByTokenHashForUpdate(tokenHashService.sha256Hex(rawToken)))
                 .thenReturn(Optional.of(alreadyRevoked));
 
         assertThrows(UnauthorizedException.class, () -> authService.refresh(rawToken, "127.0.0.1", "JUnit"));

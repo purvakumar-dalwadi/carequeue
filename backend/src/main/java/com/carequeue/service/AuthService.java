@@ -1,5 +1,6 @@
 package com.carequeue.service;
 
+import com.carequeue.common.ClockProvider;
 import com.carequeue.common.TokenHashService;
 import com.carequeue.config.JwtProperties;
 import com.carequeue.dto.request.LoginRequest;
@@ -46,6 +47,7 @@ public class AuthService {
     private final TokenHashService tokenHashService;
     private final JwtProperties jwtProperties;
     private final UserMapper userMapper;
+    private final ClockProvider clockProvider;
 
     @Transactional
     public IssuedAuth register(RegisterRequest req, String ip, String userAgent) {
@@ -86,17 +88,17 @@ public class AuthService {
         return issueSession(user, UUID.randomUUID(), ip, userAgent);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = {UnauthorizedException.class, ForbiddenException.class})
     public IssuedAuth refresh(String rawRefreshToken, String ip, String userAgent) {
         if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
             throw new UnauthorizedException("Missing refresh token");
         }
 
         String hash = tokenHashService.sha256Hex(rawRefreshToken);
-        RefreshToken existing = refreshTokenRepository.findByTokenHash(hash)
+        RefreshToken existing = refreshTokenRepository.findByTokenHashForUpdate(hash)
                 .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
 
-        Instant now = Instant.now();
+        Instant now = clockProvider.instant();
         if (existing.getRevokedAt() != null) {
             refreshTokenRepository.revokeFamily(existing.getTokenFamilyId(), now);
             throw new UnauthorizedException("Refresh token reuse detected; session family revoked");
@@ -132,7 +134,7 @@ public class AuthService {
         refreshTokenRepository.findByTokenHash(tokenHashService.sha256Hex(rawRefreshToken))
                 .ifPresent(token -> {
                     if (token.getRevokedAt() == null) {
-                        token.setRevokedAt(Instant.now());
+                        token.setRevokedAt(clockProvider.instant());
                         refreshTokenRepository.save(token);
                     }
                 });
@@ -140,7 +142,7 @@ public class AuthService {
 
     @Transactional
     public void logoutAll(UUID userId) {
-        refreshTokenRepository.revokeAllForUser(userId, Instant.now());
+        refreshTokenRepository.revokeAllForUser(userId, clockProvider.instant());
     }
 
     @Transactional(readOnly = true)
@@ -161,7 +163,7 @@ public class AuthService {
         final UUID activeId = currentId;
 
         return refreshTokenRepository
-                .findAllByUserIdAndRevokedAtIsNullAndExpiresAtAfterOrderByCreatedAtDesc(userId, Instant.now())
+                .findAllByUserIdAndRevokedAtIsNullAndExpiresAtAfterOrderByCreatedAtDesc(userId, clockProvider.instant())
                 .stream()
                 .map(rt -> new SessionResponse(
                         rt.getId(),
@@ -181,14 +183,14 @@ public class AuthService {
         RefreshToken token = refreshTokenRepository.findByIdAndUserId(sessionId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
         if (token.getRevokedAt() == null) {
-            token.setRevokedAt(Instant.now());
+            token.setRevokedAt(clockProvider.instant());
             refreshTokenRepository.save(token);
         }
     }
 
     @Transactional
     public void revokeOtherSessions(UUID userId, String currentRawRefreshToken) {
-        Instant now = Instant.now();
+        Instant now = clockProvider.instant();
         if (currentRawRefreshToken == null || currentRawRefreshToken.isBlank()) {
             refreshTokenRepository.revokeAllForUser(userId, now);
             return;
@@ -212,7 +214,7 @@ public class AuthService {
         entity.setUser(user);
         entity.setTokenHash(tokenHashService.sha256Hex(rawRefresh));
         entity.setTokenFamilyId(familyId);
-        entity.setExpiresAt(Instant.now().plus(jwtProperties.refreshTokenDays(), ChronoUnit.DAYS));
+        entity.setExpiresAt(clockProvider.instant().plus(jwtProperties.refreshTokenDays(), ChronoUnit.DAYS));
         entity.setCreatedIp(ip);
         entity.setUserAgent(userAgent);
         refreshTokenRepository.save(entity);
