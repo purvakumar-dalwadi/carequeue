@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useClinic } from '../context/ClinicContext.jsx';
 
 export default function TopBar() {
-  const { user, logout, hasRole } = useAuth();
+  const { user, roles, isAuthenticated, logout, hasRole } = useAuth();
   const { clinic } = useClinic();
   const navigate = useNavigate();
   const [signingOut, setSigningOut] = useState(false);
@@ -26,21 +26,29 @@ export default function TopBar() {
     <header className="topbar">
       <div className="topbar-inner">
         <Link to="/" className="brand">
-          {clinicName}
+          <span className="brand-mark" aria-hidden="true">CQ</span>
+          <span>{clinicName}</span>
         </Link>
-        <nav className="nav">
-          <Link to="/">Clinic Hours &amp; Policies</Link>
-          {user ? (
+        <nav className="nav" aria-label="Primary navigation">
+          <NavLink to="/" end>
+            Clinic Info
+          </NavLink>
+          {isAuthenticated && user ? (
             <>
-              <Link to="/sessions">Active Sessions</Link>
-              {hasRole('ADMIN') && <Link to="/admin/clinic">Clinic Settings</Link>}
-              <span className="user-pill">
+              <NavLink to="/sessions">Sessions</NavLink>
+              {hasRole('ADMIN') && (
+                <>
+                  <NavLink to="/admin/staff">Staff &amp; Users</NavLink>
+                  <NavLink to="/admin/clinic">Clinic Settings</NavLink>
+                </>
+              )}
+              <span className="user-pill" title={user.email}>
                 {user.name || user.email}
-                {user.roles?.[0] ? ` · ${user.roles[0]}` : ''}
+                {roles[0] ? ` · ${roles[0]}` : ''}
               </span>
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-secondary btn-sm"
                 onClick={handleLogout}
                 disabled={signingOut}
               >
@@ -49,8 +57,8 @@ export default function TopBar() {
             </>
           ) : (
             <>
-              <Link to="/login">Sign in</Link>
-              <Link to="/register" className="btn btn-primary">
+              <NavLink to="/login">Sign in</NavLink>
+              <Link to="/register" className="btn btn-primary btn-sm">
                 Create account
               </Link>
             </>

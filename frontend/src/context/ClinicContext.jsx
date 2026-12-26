@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { clinicApi } from '../api/client.js';
 
 const ClinicContext = createContext(null);
@@ -33,11 +33,22 @@ export function ClinicProvider({ children }) {
     return updated;
   }, []);
 
-  return (
-    <ClinicContext.Provider value={{ clinic, loading, error, refreshClinic, updateClinic }}>
-      {children}
-    </ClinicContext.Provider>
+  const patchClinic = useCallback(async (payload) => {
+    const updated = await clinicApi.patch(payload);
+    if (updated) {
+      setClinic(updated);
+    } else {
+      setClinic((prev) => (prev ? { ...prev, ...payload } : prev));
+    }
+    return updated;
+  }, []);
+
+  const value = useMemo(
+    () => ({ clinic, loading, error, refreshClinic, updateClinic, patchClinic }),
+    [clinic, loading, error, refreshClinic, updateClinic, patchClinic]
   );
+
+  return <ClinicContext.Provider value={value}>{children}</ClinicContext.Provider>;
 }
 
 export function useClinic() {

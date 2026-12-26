@@ -10,6 +10,8 @@ import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import SessionsPage from './pages/SessionsPage.jsx';
 import AdminClinicPage from './pages/AdminClinicPage.jsx';
+import AdminStaffPage from './pages/AdminStaffPage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
 
 export default function App() {
   return (
@@ -32,6 +34,14 @@ export default function App() {
                   }
                 />
                 <Route
+                  path="/admin/staff"
+                  element={
+                    <ProtectedRoute requiredRole="ADMIN">
+                      <AdminStaffPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/admin/clinic"
                   element={
                     <ProtectedRoute requiredRole="ADMIN">
@@ -39,6 +49,7 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </div>
             <Footer />
