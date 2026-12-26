@@ -125,9 +125,14 @@ export default function HomePage() {
                 Manage Active Sessions
               </Link>
               {hasRole('ADMIN') && (
-                <Link to="/admin/clinic" className="btn btn-secondary">
-                  Update Clinic Settings
-                </Link>
+                <>
+                  <Link to="/admin/staff" className="btn btn-secondary">
+                    Manage Staff &amp; Users
+                  </Link>
+                  <Link to="/admin/clinic" className="btn btn-secondary">
+                    Update Clinic Settings
+                  </Link>
+                </>
               )}
             </>
           ) : (
