@@ -26,7 +26,12 @@ export function getCookie(name) {
     if (eqIndex === -1) continue;
     const key = part.slice(0, eqIndex);
     if (key === name) {
-      return decodeURIComponent(part.slice(eqIndex + 1));
+      const raw = part.slice(eqIndex + 1);
+      try {
+        return decodeURIComponent(raw);
+      } catch {
+        return raw;
+      }
     }
   }
   return null;

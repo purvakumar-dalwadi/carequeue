@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { authApi, setAccessToken, setAuthFailureHandler } from '../api/client.js';
 
@@ -11,6 +11,11 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
+  const locationRef = useRef(location);
+  const navigateRef = useRef(navigate);
+
+  locationRef.current = location;
+  navigateRef.current = navigate;
 
   const clearAuth = useCallback(() => {
     setAccessToken(null);
@@ -20,12 +25,13 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     setAuthFailureHandler(() => {
       clearAuth();
-      if (!PUBLIC_AUTH_PATHS.has(location.pathname)) {
-        navigate('/login', { replace: true, state: { from: location } });
+      const currentLoc = locationRef.current;
+      if (!PUBLIC_AUTH_PATHS.has(currentLoc.pathname)) {
+        navigateRef.current('/login', { replace: true, state: { from: currentLoc } });
       }
     });
     return () => setAuthFailureHandler(null);
-  }, [clearAuth, location, navigate]);
+  }, [clearAuth]);
 
   const hydrateUser = useCallback(async () => {
     const refreshed = await authApi.refresh();

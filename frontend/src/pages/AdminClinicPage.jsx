@@ -28,6 +28,10 @@ const DEFAULT_DAY_HOURS = {
 const PHONE_REGEX = /^\+?[1-9][0-9]{6,14}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function str(val, fallback = '') {
+  return val == null ? fallback : String(val);
+}
+
 function parseRange(rangeStr) {
   if (typeof rangeStr !== 'string') return null;
   const trimmed = rangeStr.trim().toLowerCase();
@@ -91,16 +95,16 @@ function parseWorkingHoursState(rawJson) {
 function serializeWorkingHoursState(hoursState) {
   const payload = {};
   for (const { key } of DAYS) {
-    const entry = hoursState[key];
+    const entry = hoursState?.[key] || DEFAULT_DAY_HOURS[key];
     payload[key] = entry.open ? `${entry.start}-${entry.end}` : 'closed';
   }
   return JSON.stringify(payload);
 }
 
 function isValidIanaTimezone(tz) {
-  if (!tz || !tz.trim()) return false;
+  if (!tz || !String(tz).trim()) return false;
   try {
-    Intl.DateTimeFormat(undefined, { timeZone: tz.trim() });
+    Intl.DateTimeFormat(undefined, { timeZone: String(tz).trim() });
     return true;
   } catch {
     return false;
@@ -109,20 +113,20 @@ function isValidIanaTimezone(tz) {
 
 function toFormValues(clinic) {
   return {
-    name: clinic.name ?? '',
-    address: clinic.address ?? '',
-    contactNumber: clinic.contactNumber ?? '',
-    email: clinic.email ?? '',
-    timezone: clinic.timezone ?? 'Asia/Kolkata',
-    workingHoursJson: clinic.workingHoursJson ?? '{"mon_sat":"09:00-20:00"}',
-    slotHoldDurationMinutes: String(clinic.slotHoldDurationMinutes ?? 10),
-    earlyCheckInMinutes: String(clinic.earlyCheckInMinutes ?? 30),
-    lateCheckInGraceMinutes: String(clinic.lateCheckInGraceMinutes ?? 15),
-    defaultMaxWalkInsPerDay: String(clinic.defaultMaxWalkInsPerDay ?? 20),
-    onlinePaymentEnabled: Boolean(clinic.onlinePaymentEnabled),
-    payAtClinicEnabled: Boolean(clinic.payAtClinicEnabled),
-    cancellationCutoffHours: String(clinic.cancellationCutoffHours ?? 2),
-    walkInAgingThresholdMinutes: String(clinic.walkInAgingThresholdMinutes ?? 30),
+    name: str(clinic?.name),
+    address: str(clinic?.address),
+    contactNumber: str(clinic?.contactNumber),
+    email: str(clinic?.email),
+    timezone: str(clinic?.timezone, 'Asia/Kolkata'),
+    workingHoursJson: str(clinic?.workingHoursJson, '{"mon_sat":"09:00-20:00"}'),
+    slotHoldDurationMinutes: String(clinic?.slotHoldDurationMinutes ?? 10),
+    earlyCheckInMinutes: String(clinic?.earlyCheckInMinutes ?? 30),
+    lateCheckInGraceMinutes: String(clinic?.lateCheckInGraceMinutes ?? 15),
+    defaultMaxWalkInsPerDay: String(clinic?.defaultMaxWalkInsPerDay ?? 20),
+    onlinePaymentEnabled: Boolean(clinic?.onlinePaymentEnabled),
+    payAtClinicEnabled: Boolean(clinic?.payAtClinicEnabled),
+    cancellationCutoffHours: String(clinic?.cancellationCutoffHours ?? 2),
+    walkInAgingThresholdMinutes: String(clinic?.walkInAgingThresholdMinutes ?? 30),
   };
 }
 
@@ -130,29 +134,29 @@ export function buildClinicPatchPayload(baseline, form, hours, rawJsonMode) {
   const patch = {};
   if (!baseline || !form) return patch;
 
-  const trimmedName = form.name.trim();
-  if (trimmedName !== baseline.name.trim()) patch.name = trimmedName;
+  const trimmedName = str(form.name).trim();
+  if (trimmedName !== str(baseline.name).trim()) patch.name = trimmedName;
 
-  const trimmedAddress = form.address.trim();
-  if (trimmedAddress !== baseline.address.trim()) patch.address = trimmedAddress;
+  const trimmedAddress = str(form.address).trim();
+  if (trimmedAddress !== str(baseline.address).trim()) patch.address = trimmedAddress;
 
-  const normalizedContact = form.contactNumber.replace(/[\s\-()]/g, '').trim();
-  const baseContact = baseline.contactNumber.replace(/[\s\-()]/g, '').trim();
+  const normalizedContact = str(form.contactNumber).replace(/[\s\-()]/g, '').trim();
+  const baseContact = str(baseline.contactNumber).replace(/[\s\-()]/g, '').trim();
   if (normalizedContact !== baseContact) {
     patch.contactNumber = normalizedContact || '';
   }
 
-  const trimmedEmail = form.email.trim();
-  if (trimmedEmail !== baseline.email.trim()) patch.email = trimmedEmail;
+  const trimmedEmail = str(form.email).trim();
+  if (trimmedEmail !== str(baseline.email).trim()) patch.email = trimmedEmail;
 
-  const trimmedTz = form.timezone.trim();
-  if (trimmedTz !== baseline.timezone.trim()) patch.timezone = trimmedTz;
+  const trimmedTz = str(form.timezone).trim();
+  if (trimmedTz !== str(baseline.timezone).trim()) patch.timezone = trimmedTz;
 
   const effectiveHours = rawJsonMode
-    ? form.workingHoursJson.trim()
+    ? str(form.workingHoursJson).trim()
     : serializeWorkingHoursState(hours);
   if (rawJsonMode) {
-    if (effectiveHours !== baseline.workingHoursJson.trim()) {
+    if (effectiveHours !== str(baseline.workingHoursJson).trim()) {
       patch.workingHoursJson = effectiveHours;
     }
   } else {
@@ -173,7 +177,7 @@ export function buildClinicPatchPayload(baseline, form, hours, rawJsonMode) {
     'walkInAgingThresholdMinutes',
   ];
   for (const key of numericKeys) {
-    if (String(form[key]).trim() !== String(baseline[key]).trim()) {
+    if (str(form[key]).trim() !== str(baseline[key]).trim()) {
       patch[key] = Number(form[key]);
     }
   }
