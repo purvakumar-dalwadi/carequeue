@@ -117,6 +117,9 @@ export default function AdminStaffPage() {
     setCreateFieldErrors({});
     setCreateOpen(true);
   };
+  const handleCloseCreate = useCallback(() => setCreateOpen(false), []);
+  const handleCloseEdit = useCallback(() => setEditUser(null), []);
+  const handleCloseRoles = useCallback(() => setRolesUser(null), []);
 
   const toggleCreateRole = (role) => {
     setCreateForm((prev) => ({
@@ -536,7 +539,7 @@ export default function AdminStaffPage() {
         open={createOpen}
         title="Create Staff Account"
         description="Provision a new ADMIN, DOCTOR, or RECEPTIONIST account."
-        onClose={createSaving ? undefined : () => setCreateOpen(false)}
+        onClose={createSaving ? undefined : handleCloseCreate}
         closeOnBackdrop={!createSaving}
         footer={
           <>
@@ -656,7 +659,7 @@ export default function AdminStaffPage() {
         open={Boolean(editUser)}
         title="Edit User Details"
         description={editUser ? `Update profile details for ${editUser.email}.` : ''}
-        onClose={editSaving ? undefined : () => setEditUser(null)}
+        onClose={editSaving ? undefined : handleCloseEdit}
         closeOnBackdrop={!editSaving}
         footer={
           <>
@@ -722,7 +725,7 @@ export default function AdminStaffPage() {
         open={Boolean(rolesUser)}
         title="Manage Roles"
         description={rolesUser ? `Assign roles for ${rolesUser.name} (${rolesUser.email}).` : ''}
-        onClose={rolesSaving ? undefined : () => setRolesUser(null)}
+        onClose={rolesSaving ? undefined : handleCloseRoles}
         closeOnBackdrop={!rolesSaving}
         footer={
           <>
