@@ -513,6 +513,7 @@ export default function AdminClinicPage() {
             <label htmlFor="clinic-address">Address</label>
             <input
               id="clinic-address"
+              type="text"
               value={form.address}
               onChange={(e) => updateField('address', e.target.value)}
               aria-invalid={Boolean(fieldErrors.address)}
