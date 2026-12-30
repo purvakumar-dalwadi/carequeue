@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ClinicHolidayService {
 
     private final ClinicHolidayRepository clinicHolidayRepository;
+    private final DoctorBookingConflictChecker bookingConflictChecker;
     private final ModelMapper modelMapper;
 
     @Transactional(readOnly = true)
@@ -39,6 +40,7 @@ public class ClinicHolidayService {
                     Map.of("holidayDate", "A holiday is already configured for " + req.holidayDate())
             );
         }
+        bookingConflictChecker.ensureNoActiveBookingsForClinicHoliday(req.holidayDate());
 
         ClinicHoliday holiday = new ClinicHoliday();
         holiday.setHolidayDate(req.holidayDate());

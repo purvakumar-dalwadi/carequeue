@@ -34,6 +34,7 @@ public class DoctorScheduleService {
     private final DoctorRepository doctorRepository;
     private final DoctorScheduleRepository scheduleRepository;
     private final DoctorScheduleBreakRepository breakRepository;
+    private final DoctorBookingConflictChecker bookingConflictChecker;
     private final ModelMapper modelMapper;
 
     @Transactional(readOnly = true)
@@ -92,6 +93,14 @@ public class DoctorScheduleService {
             ensureNoOverlappingActiveSchedule(doctorId, scheduleId, req.dayOfWeek(), req.startTime(), req.endTime(),
                     req.effectiveFrom(), req.effectiveUntil());
         }
+        bookingConflictChecker.ensureNoActiveBookingsForScheduleChange(
+                doctorId,
+                schedule.getDayOfWeek(),
+                schedule.getStartTime(),
+                schedule.getEndTime(),
+                schedule.getEffectiveFrom(),
+                schedule.getEffectiveUntil()
+        );
 
         if (req.breaks() == null) {
             for (DoctorScheduleBreak existingBreak : schedule.getBreaks()) {
@@ -131,6 +140,14 @@ public class DoctorScheduleService {
     @Transactional
     public void deleteSchedule(UUID doctorId, UUID scheduleId) {
         DoctorSchedule schedule = findScheduleOrThrow(doctorId, scheduleId);
+        bookingConflictChecker.ensureNoActiveBookingsForScheduleChange(
+                doctorId,
+                schedule.getDayOfWeek(),
+                schedule.getStartTime(),
+                schedule.getEndTime(),
+                schedule.getEffectiveFrom(),
+                schedule.getEffectiveUntil()
+        );
         scheduleRepository.delete(schedule);
     }
 
