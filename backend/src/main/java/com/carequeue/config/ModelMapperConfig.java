@@ -2,9 +2,11 @@ package com.carequeue.config;
 
 import com.carequeue.dto.response.DoctorResponse;
 import com.carequeue.dto.response.DoctorScheduleResponse;
+import com.carequeue.dto.response.ScheduleExceptionResponse;
 import com.carequeue.dto.response.UserResponse;
 import com.carequeue.entity.Doctor;
 import com.carequeue.entity.DoctorSchedule;
+import com.carequeue.entity.ScheduleException;
 import com.carequeue.entity.User;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
@@ -31,6 +33,9 @@ public class ModelMapperConfig {
         });
         mapper.typeMap(DoctorSchedule.class, DoctorScheduleResponse.class).addMappings(m ->
                 m.map(src -> src.getDoctor().getId(), DoctorScheduleResponse::setDoctorId)
+        );
+        mapper.typeMap(ScheduleException.class, ScheduleExceptionResponse.class).addMappings(m ->
+                m.map(src -> src.getDoctor().getId(), ScheduleExceptionResponse::setDoctorId)
         );
         return mapper;
     }

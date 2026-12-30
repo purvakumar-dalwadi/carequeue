@@ -61,6 +61,16 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, "CONFLICT", ex.getMessage(), ex.getFieldErrors());
     }
 
+    @ExceptionHandler(ScheduleConflictWithBookingsException.class)
+    public ResponseEntity<ErrorResponse> handleScheduleConflictWithBookings(ScheduleConflictWithBookingsException ex) {
+        return build(
+                HttpStatus.CONFLICT,
+                "SCHEDULE_CONFLICT_WITH_BOOKINGS",
+                ex.getMessage(),
+                Map.of("affectedBookings", ex.getAffectedBookings())
+        );
+    }
+
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<ErrorResponse> handleUnauthorized(UnauthorizedException ex) {
         return build(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", ex.getMessage(), Map.of());
