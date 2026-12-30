@@ -35,6 +35,7 @@ class DoctorScheduleServiceTest {
     @Mock private DoctorRepository doctorRepository;
     @Mock private DoctorScheduleRepository scheduleRepository;
     @Mock private DoctorScheduleBreakRepository breakRepository;
+    @Mock private DoctorBookingConflictChecker bookingConflictChecker;
 
     private DoctorScheduleService scheduleService;
 
@@ -44,6 +45,7 @@ class DoctorScheduleServiceTest {
                 doctorRepository,
                 scheduleRepository,
                 breakRepository,
+                bookingConflictChecker,
                 new ModelMapperConfig().modelMapper()
         );
     }
